@@ -3,6 +3,8 @@
 Fish shell functions for managing [kitty](https://sw.kovidgoyal.net/kitty/) terminal sessions —
 a tmux-sessionizer-style workflow built on kitty's remote control and session-save features.
 
+![demo](docs/demo.gif)
+
 ## Requirements
 
 - kitty with `allow_remote_control` enabled (`kitty.conf`)
@@ -46,7 +48,10 @@ kitty window in that directory. Either way, the current tab is closed afterward.
 Via [Fisher](https://github.com/jorgebucaran/fisher):
 
 ```fish
-fisher install <your-username>/kitty-sessionizer.fish
+fisher install <your-username>/kitty-sessionizer
+# or if you don't want to fork:
+fisher install BearDad/kitty-sessionizer
+
 ```
 
 ## Notes
