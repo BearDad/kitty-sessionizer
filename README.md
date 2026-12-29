@@ -49,19 +49,20 @@ set -U KITTY_SESSIONIZER_ZMX 1            # fish, run it once
 export KITTY_SESSIONIZER_ZMX=1            # zsh or bash, in ~/.zshrc or ~/.bashrc
 ```
 
-`ksessionizer` then opens projects without a saved session inside a zmx session, named after the folder plus a few
-digits, like `my-app-4821`. Use `zmx ls` to see what is running and `zmx kill <name>` to stop one. Typing `exit` ends
-it too.
+Open projects with `ksessionizer` or `ks` as always. Every tab and split you open in that window is kept too, and
+`ksave` saves which one goes where. Sessions you saved before turning this on work as they are.
 
-- Only the first window of the project is kept. New tabs and splits are normal kitty windows.
-- Projects with a saved session open as before. If you ran `ksave` inside a zmx window, that window comes back with
-  zmx.
+- Without a saved session, the project opens with its first shell. Open a new split or tab to bring back the next one.
+- Each shell gets a name like `my-app-4821.1`. Use `zmx ls` to see what is running and `zmx kill <name>` to stop one.
+  Typing `exit` ends it too.
+- Windows that kitty starts with a command of their own, such as `launch nvim`, are not kept.
 - zmx uses `ctrl+\` to detach, which closes the window. If you need that key, for example in nvim, turn it off with
   `set -Ux ZMX_NO_DETACH_KEY 1` in fish or `export ZMX_NO_DETACH_KEY=1` in zsh and bash.
 - kitty may ask before closing a zmx window because "zmx" is running. It is safe to say yes.
 - kitty's `new_window_with_cwd` and `new_tab_with_cwd` can open the project folder instead of the one you are in. Use
   `kd .` instead.
-- If the same project is open in two windows and kitty has no `listen_on`, `kd` and `ksessionizer` act on both.
+- If you open the same project twice, both windows show the same shells. Without `listen_on` in `kitty.conf`, `kd` and
+  `ksessionizer` then act on both.
 - Sessions do not survive a reboot.
 
 ## Completions
