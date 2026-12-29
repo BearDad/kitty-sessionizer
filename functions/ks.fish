@@ -10,8 +10,11 @@ function ks --description 'Load a saved session by name. ksessionizer also gives
     end
     __kitty_sessionizer_env
     if test "$KITTY_SESSIONIZER_ZMX" = 1
+        # The variables may be universal, which other programs do not see
+        set vars SHELL=(status fish-path) KITTY_SESSIONIZER_RESTORE=$KITTY_SESSIONIZER_RESTORE
+        set -q KITTY_SESSIONIZER_AUTORUN; and set -a vars KITTY_SESSIONIZER_AUTORUN="$KITTY_SESSIONIZER_AUTORUN"
         set script (dirname (builtin realpath (status filename)))/kitty-sessionizer.sh
-        env SHELL=(status fish-path) $script open $argv </dev/null >/dev/null 2>&1 &
+        env $vars $script open $argv </dev/null >/dev/null 2>&1 &
     else if test -f "$session"
         env -u ZMX_SESSION kitty --session $session </dev/null >/dev/null 2>&1 &
     else
