@@ -5,6 +5,9 @@ if [ ! -f "$session" ]; then
     echo "No such session: $1"
     exit 1
 fi
+[ -z "$ZMX_SESSION" ] || eval "$(zmx print-env -s .)" # after re-attaching, the kitty ids are old
 set -m # own process group, so closing this tab does not kill the new kitty
-kitty --session "$session" >/dev/null 2>&1 &
-kitty @ close-tab --self
+# Without -u, zmx would switch this session instead of starting one in the new kitty
+env -u ZMX_SESSION kitty --session "$session" </dev/null >/dev/null 2>&1 &
+# Inside zmx this shell outlives the tab, so it must not wait for an answer
+kitty @ close-tab --self ${ZMX_SESSION:+--no-response}
