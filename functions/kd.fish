@@ -1,3 +1,3 @@
 function kd
-    kitty @ launch --type=tab --cwd $argv[1] fish
+    kitty @ launch --type=tab --cwd (builtin realpath --no-symlinks -- $argv[1]) fish
 end
