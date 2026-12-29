@@ -58,12 +58,15 @@ fisher install BearDad/kitty-sessionizer
 
 ### zsh
 
-Clone it and load the plugin from your `.zshrc`:
+Clone it and load the plugin from your `.zshrc` (run this in zsh):
 
 ```zsh
 git clone https://github.com/BearDad/kitty-sessionizer ~/.zsh/kitty-sessionizer
-echo 'source ~/.zsh/kitty-sessionizer/kitty-sessionizer.plugin.zsh' >> ~/.zshrc
+echo 'source ~/.zsh/kitty-sessionizer/kitty-sessionizer.plugin.zsh' >> "${ZDOTDIR:-$HOME}/.zshrc"
 ```
+
+Then open a new terminal. If the commands are not found, check which `.zshrc` your zsh really reads:
+`echo ${ZDOTDIR:-$HOME}/.zshrc`. Some setups, such as HyDE, move it to `~/.config/zsh/`.
 
 Or use a plugin manager, for example `antidote install BearDad/kitty-sessionizer` or
 `zinit light BearDad/kitty-sessionizer`.
