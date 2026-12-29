@@ -102,7 +102,38 @@ Open projects with `ksessionizer` or `ks` as always. Every tab and split you ope
   newer (macOS comes with 3.2).
 - If you open the same project twice, both windows show the same shells. Without `listen_on` in `kitty.conf`, `kd` and
   `ksessionizer` then act on both.
-- Sessions do not survive a reboot.
+- Sessions do not survive a reboot, unless you turn on the next part.
+
+### After a reboot
+
+Nothing can keep programs running while the computer is off, but your projects can come back the way they were. This
+needs zmx 1.0 or newer:
+
+```sh
+set -U KITTY_SESSIONIZER_RESTORE 1        # fish, run it once
+export KITTY_SESSIONIZER_RESTORE=1        # zsh or bash
+```
+
+Every shell opened from then on is saved once a minute. After a reboot, open the project as always. Each shell comes
+back in its folder, with its old text above a "restored" line, and with the program it was running:
+
+- `nvim`, `vim`, `vi`, `htop`, `btop`, `top`, `less`, `man` and `tail` start on their own.
+- Anything else, such as a server, is typed at the prompt but not run. Press enter to run it, or `ctrl+c` to drop it.
+
+To choose which ones start on their own, give the whole list:
+
+```sh
+set -U KITTY_SESSIONIZER_AUTORUN nvim htop npm           # fish
+export KITTY_SESSIONIZER_AUTORUN="nvim htop npm"         # zsh or bash
+```
+
+- **The last 1000 lines of each shell and the command it is running are stored as plain text** in
+  `~/.local/state/kitty-sessionizer`, in folders that only you can read. If you print passwords or pass them to a
+  command, they end up there too. They are deleted when the shell ends, or after 30 days without opening it.
+- What a program had in memory is gone: unsaved files, variables, background jobs. nvim opens with the same
+  arguments, not with the files you opened later.
+- Of a pipe such as `cat log | grep error`, only the first command comes back.
+- The text from before you opened nvim or another full screen program is the one from the last save at the prompt.
 
 ## Completions
 

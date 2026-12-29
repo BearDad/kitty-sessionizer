@@ -39,7 +39,8 @@ function ks {
     fi
     [[ -z "${ZMX_SESSION-}" ]] || eval "$(zmx print-env -s .)" # after re-attaching, the kitty ids are old
     if [[ "${KITTY_SESSIONIZER_ZMX-}" == 1 ]]; then
-        env SHELL="$(whence -p zsh)" \
+        env SHELL="$(whence -p zsh)" KITTY_SESSIONIZER_RESTORE="${KITTY_SESSIONIZER_RESTORE-}" \
+            ${KITTY_SESSIONIZER_AUTORUN+KITTY_SESSIONIZER_AUTORUN="$KITTY_SESSIONIZER_AUTORUN"} \
             "$_kitty_sessionizer_dir/functions/kitty-sessionizer.sh" open "$@" </dev/null >/dev/null 2>&1 &!
     elif [[ -f "$session" ]]; then
         env -u ZMX_SESSION kitty --session "$session" </dev/null >/dev/null 2>&1 &!
