@@ -2,4 +2,9 @@
 # Open a tab in <path>, running your default shell
 dir=$(CDPATH= cd -- "${1:-.}" >/dev/null && pwd) || exit 1
 [ -z "$ZMX_SESSION" ] || eval "$(zmx print-env -s .)" # after re-attaching, the kitty ids are old
-exec kitty @ launch --type=tab --cwd "$dir"
+if [ -n "$ZMX_SESSION" ] && [ "$KITTY_SESSIONIZER_ZMX" = 1 ]; then
+    set -- --env KITTY_SESSIONIZER_NEW=1 # a new zmx shell, see new_shell in ks
+else
+    set --
+fi
+exec kitty @ launch --type=tab --cwd "$dir" "$@"

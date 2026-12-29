@@ -6,4 +6,4 @@ if [ -z "$project" ]; then
     echo "No project found"
     exit
 fi
-exec "$(dirname "$0")/ks" "$(basename "$project")" "$project"
+exec "$(dirname "$0")/ks" "$(basename -- "$project")" "$project"

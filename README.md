@@ -50,17 +50,23 @@ export KITTY_SESSIONIZER_ZMX=1            # zsh or bash, in ~/.zshrc or ~/.bashr
 ```
 
 Open projects with `ksessionizer` or `ks` as always. Every tab and split you open in that window is kept too, and
-`ksave` saves which one goes where. Sessions you saved before turning this on work as they are.
+`ksave` saves which one goes where. Sessions you saved before turning this on work as they are. Any value other than
+`1` turns it off.
 
 - Without a saved session, the project opens with its first shell. Open a new split or tab to bring back the next one.
+  `kd` always opens a new shell.
+- Inside a project, `ksave` always saves under the project's name, whatever folder you are in.
 - Each shell gets a name like `my-app-4821.1`. Use `zmx ls` to see what is running and `zmx kill <name>` to stop one.
   Typing `exit` ends it too.
-- Windows that kitty starts with a command of their own, such as `launch nvim`, are not kept.
+- Windows that a session file starts with a program, such as `launch nvim`, are not kept. Only shells are.
+- The shell is fish or zsh if you use that version, and `$SHELL` with the scripts. bash starts as a login shell, so
+  make sure your `~/.bash_profile` loads `~/.bashrc`.
+- If you turn this off later, sessions saved with it still use zmx until you run `ksave` again outside it.
 - zmx uses `ctrl+\` to detach, which closes the window. If you need that key, for example in nvim, turn it off with
   `set -Ux ZMX_NO_DETACH_KEY 1` in fish or `export ZMX_NO_DETACH_KEY=1` in zsh and bash.
 - kitty may ask before closing a zmx window because "zmx" is running. It is safe to say yes.
-- kitty's `new_window_with_cwd` and `new_tab_with_cwd` can open the project folder instead of the one you are in. Use
-  `kd .` instead.
+- While a program such as nvim is running, kitty's `new_window_with_cwd` can open the project folder instead of the
+  one you are in. In bash, this and `ksave` need `bash/completion.bash` to know the folder.
 - If you open the same project twice, both windows show the same shells. Without `listen_on` in `kitty.conf`, `kd` and
   `ksessionizer` then act on both.
 - Sessions do not survive a reboot.

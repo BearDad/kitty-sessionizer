@@ -1,7 +1,14 @@
 #!/bin/sh
-# Save the current session, named after the current directory
-session="$HOME/.config/kitty/sessions/$(basename "$PWD").kitty-session"
+# Save the current session, named after the current directory. In a zmx project, always named after the project:
+# another name would make two projects share shells
+name=$(basename "$PWD")
+[ -z "$ZMX_SESSION" ] || name=${KITTY_SESSIONIZER_PROJECT:-$name}
+session="$HOME/.config/kitty/sessions/$name.kitty-session"
 # kitty splits this again at spaces, so quote it
 quoted="'$(printf '%s' "$session" | sed "s/'/'\\\\''/g")'"
-[ -z "$ZMX_SESSION" ] || eval "$(zmx print-env -s .)" # after re-attaching, the kitty ids are old
+if [ -n "$ZMX_SESSION" ]; then
+    eval "$(zmx print-env -s .)" # after re-attaching, the kitty ids are old
+    # kitty only trusts the folder of a shell at its prompt, and this one is busy with ksave
+    printf '\033]7;kitty-shell-cwd://%s\007\033]133;A\007' "$PWD" && sleep 0.1
+fi
 exec kitty @ action save_as_session "$quoted"
