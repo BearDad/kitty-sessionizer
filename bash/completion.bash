@@ -1,4 +1,12 @@
 # Tab completion for bash. Source it from ~/.bashrc
+
+# kitty does not load its shell integration inside zmx. Load the part that reports the prompt and the current folder,
+# for ksave and new_window_with_cwd
+if [ -n "$ZMX_SESSION" ] && [ "${BASH_VERSINFO[0]}" -ge 4 ] && [ -r "$KITTY_INSTALLATION_DIR/shell-integration/bash/kitty.bash" ]; then
+    KITTY_SHELL_INTEGRATION="no-cursor no-title no-complete no-sudo"
+    source "$KITTY_INSTALLATION_DIR/shell-integration/bash/kitty.bash"
+fi
+
 _ks() {
     local session name typed
     typed=${2//\\/} # "my\ proj" -> "my proj"
