@@ -1,4 +1,5 @@
 #!/bin/sh
 # Open a tab in <path>, running your default shell
 dir=$(CDPATH= cd -- "${1:-.}" >/dev/null && pwd) || exit 1
+[ -z "$ZMX_SESSION" ] || eval "$(zmx print-env -s .)" # after re-attaching, the kitty ids are old
 exec kitty @ launch --type=tab --cwd "$dir"

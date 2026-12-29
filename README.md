@@ -39,6 +39,31 @@ Once a project is picked, it loads the matching saved session
 (`~/.config/kitty/sessions/<project>.kitty-session`) if one exists, otherwise opens a fresh
 kitty window in that directory. Either way, the current tab is closed afterward.
 
+## Keep projects running with zmx (optional)
+
+With [zmx](https://zmx.sh), closing a project's window does not stop what is running in it. Pick the project
+again and your shell, programs and scrollback are still there. Install zmx 0.8 or newer, then turn it on:
+
+```sh
+set -U KITTY_SESSIONIZER_ZMX 1            # fish, run it once
+export KITTY_SESSIONIZER_ZMX=1            # zsh or bash, in ~/.zshrc or ~/.bashrc
+```
+
+`ksessionizer` then opens projects without a saved session inside a zmx session, named after the folder plus a few
+digits, like `my-app-4821`. Use `zmx ls` to see what is running and `zmx kill <name>` to stop one. Typing `exit` ends
+it too.
+
+- Only the first window of the project is kept. New tabs and splits are normal kitty windows.
+- Projects with a saved session open as before. If you ran `ksave` inside a zmx window, that window comes back with
+  zmx.
+- zmx uses `ctrl+\` to detach, which closes the window. If you need that key, for example in nvim, turn it off with
+  `set -Ux ZMX_NO_DETACH_KEY 1` in fish or `export ZMX_NO_DETACH_KEY=1` in zsh and bash.
+- kitty may ask before closing a zmx window because "zmx" is running. It is safe to say yes.
+- kitty's `new_window_with_cwd` and `new_tab_with_cwd` can open the project folder instead of the one you are in. Use
+  `kd .` instead.
+- If the same project is open in two windows and kitty has no `listen_on`, `kd` and `ksessionizer` act on both.
+- Sessions do not survive a reboot.
+
 ## Completions
 
 - `ks` tab-completes against saved session names in `~/.config/kitty/sessions/`.
@@ -102,6 +127,7 @@ There is no tab completion for these shells.
 ## Notes
 
 kitty's `save_as_session` only captures layout, working directories, and launch commands —
-not running process state (no tmux-resurrect-style program revival).
+not running process state (no tmux-resurrect-style program revival). To keep programs running, use
+[zmx](#keep-projects-running-with-zmx-optional).
 
 Might try to recreate it later but for now i dont think its necessary

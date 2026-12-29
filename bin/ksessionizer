@@ -1,5 +1,9 @@
 #!/bin/sh
 # Pick a project, then load its session or open a new window there
+if [ -n "$KITTY_SESSIONIZER_ZMX" ] && ! command -v zmx >/dev/null; then
+    echo "KITTY_SESSIONIZER_ZMX is set, but zmx is not installed"
+    exit 1
+fi
 project=$(find "${1:-$HOME/git}" -maxdepth 3 \( -type d -o -type l \) |
     gum filter --limit 1 --no-sort --fuzzy --placeholder 'Pick a session' --prompt='⚡')
 if [ -z "$project" ]; then
@@ -7,10 +11,18 @@ if [ -z "$project" ]; then
     exit
 fi
 session="$HOME/.config/kitty/sessions/$(basename "$project").kitty-session"
+[ -z "$ZMX_SESSION" ] || eval "$(zmx print-env -s .)" # after re-attaching, the kitty ids are old
 set -m # own process group, so closing this tab does not kill the new kitty
+# Without -u, zmx would switch this session instead of starting one in the new kitty
 if [ -f "$session" ]; then
-    kitty --session "$session" >/dev/null 2>&1 &
+    env -u ZMX_SESSION kitty --session "$session" </dev/null >/dev/null 2>&1 &
+elif [ -n "$KITTY_SESSIONIZER_ZMX" ]; then
+    # name plus a few digits from the full path, so two folders called "web" do not share a session
+    dir=$(CDPATH= cd -P "$project" && pwd)
+    name=$(basename "$dir" | cut -c1-30)-$(printf %s "$dir" | cksum | cut -c1-4)
+    env -u ZMX_SESSION kitty --working-directory "$project" zmx attach "$name" </dev/null >/dev/null 2>&1 &
 else
-    kitty --working-directory "$project" >/dev/null 2>&1 &
+    env -u ZMX_SESSION kitty --working-directory "$project" </dev/null >/dev/null 2>&1 &
 fi
-kitty @ close-tab --self
+# Inside zmx this shell outlives the tab, so it must not wait for an answer
+kitty @ close-tab --self ${ZMX_SESSION:+--no-response}

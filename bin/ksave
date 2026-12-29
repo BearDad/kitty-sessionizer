@@ -3,4 +3,5 @@
 session="$HOME/.config/kitty/sessions/$(basename "$PWD").kitty-session"
 # kitty splits this again at spaces, so quote it
 quoted="'$(printf '%s' "$session" | sed "s/'/'\\\\''/g")'"
+[ -z "$ZMX_SESSION" ] || eval "$(zmx print-env -s .)" # after re-attaching, the kitty ids are old
 exec kitty @ action save_as_session "$quoted"
