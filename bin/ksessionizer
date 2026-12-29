@@ -1,0 +1,16 @@
+#!/bin/sh
+# Pick a project, then load its session or open a new window there
+project=$(find "${1:-$HOME/git}" -maxdepth 3 \( -type d -o -type l \) |
+    gum filter --limit 1 --no-sort --fuzzy --placeholder 'Pick a session' --prompt='⚡')
+if [ -z "$project" ]; then
+    echo "No project found"
+    exit
+fi
+session="$HOME/.config/kitty/sessions/$(basename "$project").kitty-session"
+set -m # own process group, so closing this tab does not kill the new kitty
+if [ -f "$session" ]; then
+    kitty --session "$session" >/dev/null 2>&1 &
+else
+    kitty --working-directory "$project" >/dev/null 2>&1 &
+fi
+kitty @ close-tab --self
