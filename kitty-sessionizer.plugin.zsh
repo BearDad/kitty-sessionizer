@@ -2,7 +2,7 @@
 
 # Open a tab in <path>
 function kd {
-    kitty @ launch --type=tab --cwd "$1" zsh
+    kitty @ launch --type=tab --cwd "${1:a}" zsh
 }
 
 # Save the current session, named after the current directory
