@@ -1,0 +1,4 @@
+#compdef ks
+local -a sessions
+sessions=(~/.config/kitty/sessions/*.kitty-session(N:t:r))
+compadd -a sessions

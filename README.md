@@ -1,6 +1,6 @@
-# kitty-sessionizer.fish
+# kitty-sessionizer
 
-Fish shell functions for managing [kitty](https://sw.kovidgoyal.net/kitty/) terminal sessions —
+Fish and zsh functions for managing [kitty](https://sw.kovidgoyal.net/kitty/) terminal sessions —
 a tmux-sessionizer-style workflow built on kitty's remote control and session-save features.
 
 ![demo](docs/demo.gif)
@@ -14,7 +14,7 @@ a tmux-sessionizer-style workflow built on kitty's remote control and session-sa
 
 ### `kd <path>`
 
-Opens a new kitty tab, `cd`'d into `<path>`, running fish.
+Opens a new kitty tab, `cd`'d into `<path>`, running your shell (fish or zsh).
 
 ### `ksave`
 
@@ -31,7 +31,7 @@ if no session with that name exists.
 
 Interactive project picker (tmux-sessionizer style):
 
-- With `path`: searches `path` (depth 3) for symlinks and offers them via a `gum filter` picker.
+- With `path`: searches `path` (depth 3) for directories and symlinks, and offers them via a `gum filter` picker.
 - Without `path`: searches `~/git` (depth 3) for directories instead.
 
 Once a project is picked, it loads the matching saved session
@@ -45,6 +45,8 @@ kitty window in that directory. Either way, the current tab is closed afterward.
 
 ## Install
 
+### fish
+
 Via [Fisher](https://github.com/jorgebucaran/fisher):
 
 ```fish
@@ -53,6 +55,20 @@ fisher install <your-username>/kitty-sessionizer
 fisher install BearDad/kitty-sessionizer
 
 ```
+
+### zsh
+
+Clone it and load the plugin from your `.zshrc`:
+
+```zsh
+git clone https://github.com/BearDad/kitty-sessionizer ~/.zsh/kitty-sessionizer
+echo 'source ~/.zsh/kitty-sessionizer/kitty-sessionizer.plugin.zsh' >> ~/.zshrc
+```
+
+Or use a plugin manager, for example `antidote install BearDad/kitty-sessionizer` or
+`zinit light BearDad/kitty-sessionizer`.
+
+Tab completion needs zsh's `compinit`, which most setups already run.
 
 ## Notes
 
