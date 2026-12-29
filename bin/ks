@@ -1,0 +1,10 @@
+#!/bin/sh
+# Load a saved session by name
+session="$HOME/.config/kitty/sessions/$1.kitty-session"
+if [ ! -f "$session" ]; then
+    echo "No such session: $1"
+    exit 1
+fi
+set -m # own process group, so closing this tab does not kill the new kitty
+kitty --session "$session" >/dev/null 2>&1 &
+kitty @ close-tab --self

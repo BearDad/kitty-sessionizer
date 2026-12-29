@@ -1,7 +1,8 @@
 # kitty-sessionizer
 
-Fish and zsh functions for managing [kitty](https://sw.kovidgoyal.net/kitty/) terminal sessions —
-a tmux-sessionizer-style workflow built on kitty's remote control and session-save features.
+Commands for managing [kitty](https://sw.kovidgoyal.net/kitty/) terminal sessions —
+a tmux-sessionizer-style workflow built on kitty's remote control and session-save features. There are native fish and zsh
+versions, and scripts for bash and any other shell.
 
 ![demo](docs/demo.gif)
 
@@ -10,11 +11,11 @@ a tmux-sessionizer-style workflow built on kitty's remote control and session-sa
 - kitty with `allow_remote_control` enabled (`kitty.conf`)
 - [`gum`](https://github.com/charmbracelet/gum) — used by `ksessionizer` for the fuzzy picker UI
 
-## Functions
+## Commands
 
 ### `kd <path>`
 
-Opens a new kitty tab, `cd`'d into `<path>`, running your shell (fish or zsh).
+Opens a new kitty tab, `cd`'d into `<path>`, running your shell (the scripts use kitty's default shell).
 
 ### `ksave`
 
@@ -42,6 +43,8 @@ kitty window in that directory. Either way, the current tab is closed afterward.
 
 - `ks` tab-completes against saved session names in `~/.config/kitty/sessions/`.
 - `ksessionizer` tab-completes directories.
+
+These work in fish, zsh and bash.
 
 ## Install
 
@@ -72,6 +75,29 @@ Or use a plugin manager, for example `antidote install BearDad/kitty-sessionizer
 `zinit light BearDad/kitty-sessionizer`.
 
 Tab completion needs zsh's `compinit`, which most setups already run.
+
+### bash
+
+```bash
+git clone https://github.com/BearDad/kitty-sessionizer ~/.kitty-sessionizer
+cat >> ~/.bashrc <<'EOF'
+export PATH="$HOME/.kitty-sessionizer/bin:$PATH"
+source ~/.kitty-sessionizer/bash/completion.bash
+EOF
+```
+
+Then open a new terminal. On macOS, use `~/.bash_profile` instead of `~/.bashrc`.
+
+### Any other shell
+
+The commands in `bin/` are plain `sh` scripts, so they work from any shell. Clone the repo as
+above and add its `bin` folder to your `PATH`. For example, in nushell's `config.nu`:
+
+```nu
+$env.PATH = ($env.PATH | prepend ("~/.kitty-sessionizer/bin" | path expand))
+```
+
+There is no tab completion for these shells.
 
 ## Notes
 

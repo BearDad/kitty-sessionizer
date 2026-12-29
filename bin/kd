@@ -1,0 +1,4 @@
+#!/bin/sh
+# Open a tab in <path>, running your default shell
+dir=$(CDPATH= cd -- "${1:-.}" >/dev/null && pwd) || exit 1
+exec kitty @ launch --type=tab --cwd "$dir"
