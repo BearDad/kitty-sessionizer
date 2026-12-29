@@ -1,8 +1,9 @@
 # Tab completion for bash. Source it from ~/.bashrc
 
 # kitty does not load its shell integration inside zmx. Load the part that reports the prompt and the current folder,
-# for ksave and new_window_with_cwd
-if [ -n "$ZMX_SESSION" ] && [ "${BASH_VERSINFO[0]}" -ge 4 ] && [ -r "$KITTY_INSTALLATION_DIR/shell-integration/bash/kitty.bash" ]; then
+# for ksave and new_window_with_cwd. It needs bash 4 and does not work with "set -u"
+if [ -n "${ZMX_SESSION-}" ] && [ "${BASH_VERSINFO[0]}" -ge 4 ] && [[ $- != *u* ]] &&
+    [ -r "${KITTY_INSTALLATION_DIR-}/shell-integration/bash/kitty.bash" ]; then
     KITTY_SHELL_INTEGRATION="no-cursor no-title no-complete no-sudo"
     source "$KITTY_INSTALLATION_DIR/shell-integration/bash/kitty.bash"
 fi
