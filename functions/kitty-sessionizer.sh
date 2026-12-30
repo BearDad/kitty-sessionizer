@@ -1,8 +1,9 @@
 #!/bin/sh
-# Everything that zmx needs, shared by the fish, zsh and sh versions of the commands. See the README.
+# What the fish, zsh and sh versions of the commands share: everything for zmx, and the shortcut to save. See the README.
 #
 #   open <name> [folder]   ks: start kitty with the saved session <name>, or else with the folder
 #   window                 what kitty runs in new tabs and splits: one zmx shell
+#   save                   for a shortcut in kitty.conf: ksave, but it works while a program is running
 #
 # It passes these to itself through kitty and zmx:
 #   KITTY_SESSIONIZER_NAME      zmx name of the project. Its shells are NAME.1, NAME.2...
@@ -127,7 +128,24 @@ open_window() {
     exec zmx attach "$KITTY_SESSIONIZER_NAME.$n"
 }
 
+# ---------------------------------------------------------------------------------------------------------- save
+
+notify() { notify-send -a kitty "$1" || osascript -e 'on run a' -e 'display notification (item 1 of a)' -e 'end run' "$1"; }
+
+save_project() {
+    name=$(basename "$PWD")
+    # From the kitty that ks opened. With ZMX_SESSION, this is a kitty that was started inside a project
+    [ -n "$ZMX_SESSION" ] || name=${KITTY_SESSIONIZER_PROJECT:-$name}
+    session=$HOME/.config/kitty/sessions/$name.kitty-session
+    if error=$(kitty @ action save_as_session --save-only "'$(printf %s "$session" | sed "s/'/'\\\\''/g")'" 2>&1); then # kitty splits this again at spaces
+        notify "Saved $name"
+    else
+        notify "Could not save $name: $error"
+    fi 2>/dev/null
+}
+
 case ${1-} in
 open) shift; open_project "$@" ;;
 window) if [ $# = 1 ]; then open_window; else shift; exec "$SHELL" "$@"; fi ;;
+save) save_project ;;
 esac

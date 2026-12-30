@@ -39,6 +39,21 @@ Once a project is picked, it loads the matching saved session
 (`~/.config/kitty/sessions/<project>.kitty-session`) if one exists, otherwise opens a fresh
 kitty window in that directory. Either way, the current tab is closed afterward.
 
+## Save with a shortcut (optional)
+
+Two shortcuts for `kitty.conf`, which also work while a program such as nvim is running. The first one saves like
+`ksave`, without opening the file, and shows a notification. The second one asks for a name
+(enter without one cancels):
+
+```
+map ctrl+shift+s launch --type=background --cwd=current --allow-remote-control ~/path/to/kitty-sessionizer/functions/kitty-sessionizer.sh save
+map ctrl+shift+alt+s save_as_session --save-only --base-dir ~/.config/kitty/sessions
+```
+
+With fisher, the first path is `~/.config/fish/functions/kitty-sessionizer.sh`. `ctrl+shift+s` normally pastes the
+selection, which `shift+insert` does too. `ksessionizer` only finds sessions named after their folder, so open the ones
+with another name with `ks <name>`.
+
 ## Keep projects running with zmx (optional)
 
 With [zmx](https://zmx.sh), closing a project's window does not stop what is running in it. Pick the project
