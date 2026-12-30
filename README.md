@@ -68,15 +68,21 @@ Open projects with `ksessionizer` or `ks` as always. Every tab and split you ope
 `ksave` saves which one goes where. Sessions you saved before turning this on work as they are. Any value other than
 `1` turns it off.
 
-- Without a saved session, the project opens with its first shell. Open a new split or tab to bring back the next one.
-  `kd` always opens a new shell.
+- The project opens with its saved session, and then a tab for each other shell that was open when you closed it.
+  Without a saved session, every shell gets a tab.
+- If you closed only the window of a shell, it stays closed, unless a program is still running in it. A notification
+  tells you how many there are. A new split or tab brings one back, and `kd` always opens a new one.
+- The splits and tabs of the saved session always come back, even if you closed them. Run `ksave` to save it without
+  them.
+- Close the whole kitty window to leave a project. If you close its tabs one by one, only the last one comes back.
+- A program started with `&` does not count as running.
 - Inside a project, `ksave` always saves under the project's name, whatever folder you are in.
 - Each shell gets a name like `my-app-4821.1`. Use `zmx ls` to see what is running and `zmx kill <name>` to stop one.
   Typing `exit` ends it too.
 - Windows that a session file starts with a program, such as `launch nvim`, are not kept. Only shells are.
 - The shell is fish or zsh if you use that version, and `$SHELL` with the scripts. bash starts as a login shell, so
   make sure your `~/.bash_profile` loads `~/.bashrc`.
-- If you turn this off later, sessions saved with it still use zmx until you run `ksave` again outside it.
+- If you turn this off later, your saved sessions open with normal shells again.
 - zmx uses `ctrl+\` to detach, which closes the window. If you need that key, for example in nvim, turn it off with
   `set -Ux ZMX_NO_DETACH_KEY 1` in fish or `export ZMX_NO_DETACH_KEY=1` in zsh and bash.
 - kitty may ask before closing a zmx window because "zmx" is running. It is safe to say yes.
