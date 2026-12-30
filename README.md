@@ -47,7 +47,7 @@ Two shortcuts for `kitty.conf`, which also work while a program such as nvim is 
 
 ```
 map ctrl+shift+s launch --type=background --cwd=current --allow-remote-control ~/path/to/kitty-sessionizer/functions/kitty-sessionizer.sh save
-map ctrl+shift+alt+s save_as_session --save-only --base-dir ~/.config/kitty/sessions
+map ctrl+shift+m save_as_session --save-only --base-dir ~/.config/kitty/sessions
 ```
 
 With fisher, the first path is `~/.config/fish/functions/kitty-sessionizer.sh`. `ctrl+shift+s` normally pastes the
