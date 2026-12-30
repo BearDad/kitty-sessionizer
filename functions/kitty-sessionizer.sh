@@ -3,12 +3,34 @@
 #
 #   open <name> [folder]   ks: start kitty with the saved session <name>, or else with the folder
 #   window                 what kitty runs in new tabs and splits: one zmx shell
+#   closed <name>          runs after the window of a shell closes, see mark_closed
 #   save                   for a shortcut in kitty.conf: ksave, but it works while a program is running
 #
 # It passes these to itself through kitty and zmx:
 #   KITTY_SESSIONIZER_NAME      zmx name of the project. Its shells are NAME.1, NAME.2...
 #   KITTY_SESSIONIZER_PROJECT   name of the saved session, for ksave
 #   KITTY_SESSIONIZER_NEW       set by kd: open a new shell, not one that was closed
+#   KITTY_SESSIONIZER_ATTACH    for the windows of the layout: the shell to show, and what to run in it
+
+state=${XDG_STATE_HOME:-$HOME/.local/state}/kitty-sessionizer # NAME.1.closed: you closed only the window of that shell
+self=$0
+
+# The shells of the project: number, how many windows show it (? if it does not answer) and process id
+shells() {
+    zmx ls 2>/dev/null | awk -F '\t' -v name="$ZMX_SESSION_PREFIX$KITTY_SESSIONIZER_NAME." '
+        {
+            windows = match($0, /\tclients=[0-9]+/) ? substr($0, RSTART + 9, RLENGTH - 9) : "?"
+            pid = match($0, /\tpid=[0-9]+/) ? substr($0, RSTART + 5, RLENGTH - 5) : "?"
+            sub(/^.*name=/, "", $1); n = substr($1, length(name) + 1)
+        }
+        index($1, name) == 1 && n ~ /^[0-9]+$/ { print n, windows, pid }
+    ' | sort -n
+}
+
+# busy <process id>: is a program running in this shell?
+busy() {
+    [ "$(ps -o tpgid= -p "$1" | tr -d ' ')" != "$1" ]
+}
 
 # ---------------------------------------------------------------------------------------------------------- open
 
@@ -35,16 +57,20 @@ add_zmx() {
     $1 == "cd" && $2 != "" && $2 !~ /^[\/~$]/ { dir = FILENAME; sub(/[^\/]*$/, "", dir); sub(/^cd +/, ""); $0 = "cd " dir $0 }
     { line[++n_lines] = $0 }
     $1 == "launch" {
-        cmd = $0; opts = next_word(); name = ""
+        cmd = $0; opts = next_word(); name = run = ""
         while (cmd ~ ("^" q "?(-|kitty-unserialize-data=)")) {
             w = next_word(); if (w == "") break
-            if (w ~ /^--env=KITTY_SESSIONIZER_NEW=/) continue
+            if (w ~ ("^" q "?--env=KITTY_SESSIONIZER_(NEW|ATTACH)=")) {
+                if (w ~ /ATTACH=[^ ]+ /) { run = w; gsub(q, "", run); sub(/^[^ ]+ +/, "", run) }
+                continue
+            }
             opts = opts " " w
             if (w ~ /^--var=zmx=[A-Za-z0-9._-]+$/) name = substr(w, 11)
             else if (w ~ /^-/ && w !~ /=/ && w !~ flag) opts = opts " " next_word()
         }
-        if (cmd ~ /^zmx attach /) { name = cmd; sub(/^zmx attach /, "", name); sub(/ .*/, "", name) }
-        else if (cmd ~ /^(([^ ]*\/)?(fish|zsh|bash)( -[A-Za-z-]+)* *)?$/) { shell[n_lines] = 1; before[n_lines] = opts; after[n_lines] = cmd
+        if (cmd == "") cmd = run
+        if (cmd ~ /^zmx attach /) { name = cmd; sub(/^zmx attach /, "", name); sub(/ .*/, "", name); sub(/^zmx attach [^ ]+ */, "", cmd) }
+        if (cmd ~ /^(([^ ]*\/)?(fish|zsh|bash)( -[A-Za-z-]+)* *)?$/) { shell[n_lines] = 1; before[n_lines] = opts; after[n_lines] = cmd
             # the shell that zmx starts anyway
             sub(/ +$/, "", cmd); sub(/.*\//, "", cmd); if (cmd == ENVIRON["shell_name"]) after[n_lines] = "" }
         names[n_lines] = name
@@ -55,7 +81,7 @@ add_zmx() {
         for (i = 1; i <= n_lines; i++) {
             if (shell[i]) {
                 if (names[i] == "") { do n++; while (n in used); names[i] = ENVIRON["KITTY_SESSIONIZER_NAME"] "." n }
-                line[i] = before[i] " zmx attach " names[i] " " after[i]
+                line[i] = before[i] " " q "--env=KITTY_SESSIONIZER_ATTACH=" names[i] " " after[i] q
             }
             print line[i]
         }
@@ -75,36 +101,44 @@ open_project() {
         name=$(printf %s "${dir##*/}" | LC_ALL=C tr -c 'A-Za-z0-9._-' _ | cut -c1-30)
         [ "$name" = "$dir" ] || name=$name-$(printf %s "$dir" | cksum | cut -c1-4)
     fi
-    KITTY_SESSIONIZER_NAME=$name KITTY_SESSIONIZER_PROJECT=$1 KITTY_SESSIONIZER_SCRIPT=$0
+    KITTY_SESSIONIZER_NAME=$name KITTY_SESSIONIZER_PROJECT=$1 KITTY_SESSIONIZER_SCRIPT=$self
     export KITTY_SESSIONIZER_NAME KITTY_SESSIONIZER_PROJECT KITTY_SESSIONIZER_SCRIPT
     # With ZMX_SESSION, zmx would switch this session instead of starting one in the new kitty
-    unset ZMX_SESSION KITTY_SESSIONIZER_NEW
-    # kitty fills in the variable
-    if [ -f "$session" ]; then
-        add_zmx "$session" | kitty -o 'shell=sh $KITTY_SESSIONIZER_SCRIPT window' --session -
-    else
-        exec kitty -o 'shell=sh $KITTY_SESSIONIZER_SCRIPT window' --working-directory "$2" zmx attach "$name.1"
+    unset ZMX_SESSION KITTY_SESSIONIZER_NEW KITTY_SESSIONIZER_ATTACH
+    find "$state" -mindepth 1 -maxdepth 1 -mtime +30 -exec rm -rf {} + 2>/dev/null # shells that never came back
+
+    # The layout, and then a tab for each shell that it does not have and no window shows. Not for the ones you closed,
+    # unless a program is running there. Asked twice, because zmx counts every zmx command as a window for a moment
+    layout='' back='' closed=''
+    [ ! -f "$session" ] || layout=$(add_zmx "$session")
+    for shell in $({ shells; sleep 0.1; shells; } | sort -k 1,1n -k 2,2n | awk '!seen[$1]++ && $2 == "0" { print $1 ":" $3 }'); do
+        n=${shell%:*}
+        case $layout in *"_ATTACH=$name.$n "*) continue ;; esac
+        if [ -e "$state/$ZMX_SESSION_PREFIX$name.$n.closed" ] && ! busy "${shell#*:}"; then closed="$closed $n"; else back="$back $n"; fi
+    done
+    project=$1
+    [ -z "$2" ] || cd -- "$2" || exit
+    if [ -z "$layout$back" ]; then
+        set -- $closed $(shells | cut -d ' ' -f 1) 1 # there has to be one: the first there is, or else a new one
+        back=$1 closed=${closed#" $1"}
     fi
+    for n in $back; do
+        layout="$layout
+new_tab
+launch '--env=KITTY_SESSIONIZER_ATTACH=$name.$n '"
+    done
+    set -- $closed
+    [ $# = 0 ] || notify "$project, closed shells: $#. A new split brings one back, and exit ends it" 2>/dev/null
+    # kitty fills in the variable
+    printf '%s\n' "$layout" | kitty -o 'shell=sh $KITTY_SESSIONIZER_SCRIPT window' --session -
 }
 
 # -------------------------------------------------------------------------------------------------------- window
 
-# in_use <n>: is the shell with this number on screen? For kd: does it exist?
-in_use() {
-    if [ -n "$new" ]; then
-        clients='clients=[0-9]'
-    else
-        clients='clients=[1-9]'
-    fi
-    zmx ls 2>/dev/null | grep -F "name=$ZMX_SESSION_PREFIX$KITTY_SESSIONIZER_NAME.$1$(printf '\t')" | grep -qE "$clients|err=" # err: it does not answer, so it is not free
-}
-
-open_window() {
-    new=$KITTY_SESSIONIZER_NEW n=1 try=0
-    unset KITTY_SESSIONIZER_NEW
-    # Two windows that open at the same time must not take the same number. The lock is a link to the process id of
-    # its owner, which exec keeps
-    lock=${XDG_RUNTIME_DIR:-/tmp}/kitty-sessionizer-$KITTY_SESSIONIZER_NAME.lock
+take_lock() {
+    # Two windows that open at the same time must not take the same shell. The lock is a link to the process id of its
+    # owner
+    lock=${XDG_RUNTIME_DIR:-/tmp}/kitty-sessionizer-$KITTY_SESSIONIZER_NAME.lock try=0
     until ln -s $$ "$lock" 2>/dev/null || [ $try = 400 ]; do
         owner=$(readlink "$lock")
         # Left by a window that closed too early. Only one at a time may remove it, or they would remove a new one
@@ -115,17 +149,47 @@ open_window() {
         sleep 0.05
         try=$((try + 1))
     done
-    while in_use $n; do n=$((n + 1)); done
-    (
+}
+
+free_lock() { [ "$(readlink "$lock")" != $$ ] || rm "$lock"; }
+
+open_window() {
+    if [ -n "$KITTY_SESSIONIZER_ATTACH" ]; then
+        set -- $KITTY_SESSIONIZER_ATTACH
+    else
+        take_lock
+        now=$(shells) n=
+        # One that no window shows, or else a new one
+        [ -n "$KITTY_SESSIONIZER_NEW" ] || n=$(printf '%s\n' "$now" | awk '$2 == "0" { print $1; exit }')
+        if [ -z "$n" ]; then n=1; while printf '%s\n' "$now" | grep -q "^$n "; do n=$((n + 1)); done; fi
+        set -- "$KITTY_SESSIONIZER_NAME.$n"
         (
-            new=
-            until in_use $n; do kill -0 $$ || exit; sleep 0.05; done
-            [ "$(readlink "$lock")" != $$ ] || rm "$lock"
-        ) >/dev/null 2>&1 &
-    )
+            (
+                until shells | grep -q "^$n [1-9]"; do kill -0 $$ || exit; sleep 0.05; done
+                free_lock
+            ) >/dev/null 2>&1 &
+        )
+    fi
+    unset KITTY_SESSIONIZER_NEW KITTY_SESSIONIZER_ATTACH
     # Tell kitty the name, so ksave saves it
-    printf '\033]1337;SetUserVar=zmx=%s\007' "$(printf %s "$KITTY_SESSIONIZER_NAME.$n" | base64 | tr -d '\n')"
-    exec zmx attach "$KITTY_SESSIONIZER_NAME.$n"
+    printf '\033]1337;SetUserVar=zmx=%s\007' "$(printf %s "$1" | base64 | tr -d '\n')"
+    rm -f "$state/$ZMX_SESSION_PREFIX$1.closed"
+    trap : HUP
+    zmx attach "$@"
+    trap '' HUP # the window is gone, but the next part has to finish
+    sh "$self" closed "$1" </dev/null >/dev/null 2>&1 &
+}
+
+# If only this window closed, and not the whole project, remember it: the project does not open that shell by itself
+mark_closed() {
+    sleep 1 # when kitty closes, all of them go
+    kill -0 "$KITTY_PID" || return
+    take_lock # one at a time, because zmx counts every zmx command as a window
+    now=$(shells)
+    if printf '%s\n' "$now" | grep -q '^[0-9]* [1-9]' && printf '%s\n' "$now" | grep -q "^${1##*.} 0 "; then
+        mkdir -p "$state" && : >"$state/$ZMX_SESSION_PREFIX$1.closed"
+    fi
+    free_lock
 }
 
 # ---------------------------------------------------------------------------------------------------------- save
@@ -147,5 +211,6 @@ save_project() {
 case ${1-} in
 open) shift; open_project "$@" ;;
 window) if [ $# = 1 ]; then open_window; else shift; exec "$SHELL" "$@"; fi ;;
+closed) mark_closed "$2" ;;
 save) save_project ;;
 esac
