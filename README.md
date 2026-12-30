@@ -10,6 +10,8 @@ versions, and scripts for bash and any other shell.
 
 - kitty with `allow_remote_control` enabled (`kitty.conf`)
 - [`gum`](https://github.com/charmbracelet/gum) — used by `ksessionizer` for the fuzzy picker UI
+- Optional: [`zmx`](https://zmx.sh), to [keep projects running](#keep-projects-running-with-zmx-optional) after you
+  close them
 
 ## Commands
 
@@ -39,20 +41,29 @@ Once a project is picked, it loads the matching saved session
 (`~/.config/kitty/sessions/<project>.kitty-session`) if one exists, otherwise opens a fresh
 kitty window in that directory. Either way, the current tab is closed afterward.
 
-## Save with a shortcut (optional)
+## Shortcuts
 
-Two shortcuts for `kitty.conf`, which also work while a program such as nvim is running. The first one saves like
-`ksave`, without opening the file, and shows a notification. The second one asks for a name
-(enter without one cancels):
+| Shortcut | What it does |
+| --- | --- |
+| `ctrl+shift+s` | Saves the session like `ksave`, without opening the file, and shows a notification |
+| `ctrl+shift+m` | Asks for a name and saves the session with it. Enter without a name cancels |
+
+They also work while a program such as nvim is running. A plugin cannot add shortcuts to kitty, so copy these lines to
+your `kitty.conf` and reload it with `ctrl+shift+f5`:
 
 ```
-map ctrl+shift+s launch --type=background --cwd=current --allow-remote-control ~/path/to/kitty-sessionizer/functions/kitty-sessionizer.sh save
+map ctrl+shift+s launch --type=background --cwd=current --allow-remote-control ~/.config/fish/functions/kitty-sessionizer.sh save
 map ctrl+shift+m save_as_session --save-only --base-dir ~/.config/kitty/sessions
 ```
 
-With fisher, the first path is `~/.config/fish/functions/kitty-sessionizer.sh`. `ctrl+shift+s` normally pastes the
-selection, which `shift+insert` does too. `ksessionizer` only finds sessions named after their folder, so open the ones
-with another name with `ks <name>`.
+The path in the first line depends on how you [installed](#install) this:
+
+- fish with Fisher: `~/.config/fish/functions/kitty-sessionizer.sh`
+- zsh: `~/.zsh/kitty-sessionizer/functions/kitty-sessionizer.sh`
+- bash and other shells: `~/.kitty-sessionizer/functions/kitty-sessionizer.sh`
+
+`ctrl+shift+s` normally pastes the selection, which `shift+insert` does too. `ksessionizer` only finds sessions named
+after their folder, so open the ones with another name with `ks <name>`.
 
 ## Keep projects running with zmx (optional)
 
@@ -155,8 +166,5 @@ There is no tab completion for these shells.
 
 ## Notes
 
-kitty's `save_as_session` only captures layout, working directories, and launch commands —
-not running process state (no tmux-resurrect-style program revival). To keep programs running, use
-[zmx](#keep-projects-running-with-zmx-optional).
-
-Might try to recreate it later but for now i dont think its necessary
+kitty's `save_as_session` only captures layout, working directories, and launch commands, not the programs that are
+running. To keep those too, use [zmx](#keep-projects-running-with-zmx-optional).
